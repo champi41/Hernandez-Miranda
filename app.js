@@ -17,4 +17,57 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   }
+
+  // --- Botón "Copiar correo" ---
+  const copyBtn = document.getElementById("copy-email-btn");
+
+  if (copyBtn) {
+    const originalText = copyBtn.textContent.trim();
+    let resetTimer;
+
+    const showFeedback = (text, ok) => {
+      copyBtn.textContent = text;
+      copyBtn.classList.toggle("copied", ok);
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        copyBtn.textContent = originalText;
+        copyBtn.classList.remove("copied");
+      }, 2000);
+    };
+
+    const fallbackCopy = (text) => {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      temp.setAttribute("readonly", "");
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (err) {
+        ok = false;
+      }
+      document.body.removeChild(temp);
+      return ok;
+    };
+
+    copyBtn.addEventListener("click", async () => {
+      const email = copyBtn.dataset.email;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(email);
+          showFeedback("¡Correo copiado!", true);
+        } else if (fallbackCopy(email)) {
+          showFeedback("¡Correo copiado!", true);
+        } else {
+          showFeedback("No se pudo copiar", false);
+        }
+      } catch (err) {
+        const ok = fallbackCopy(email);
+        showFeedback(ok ? "¡Correo copiado!" : "No se pudo copiar", ok);
+      }
+    });
+  }
 });
